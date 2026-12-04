@@ -290,11 +290,11 @@ def son_degisim_html(v, ad):
     return h
 def seri_suresi(rate):
     """Tahmin hızıyla (sıra/gün), atlamasız ilerleme varsayımıyla bir serinin (1.000 sıralık aralık) dolma süresi."""
-    gun = 1000 / rate
-    if gun < 1: return f"yaklaşık {round(gun*24)} saatte"
+    gun = 1000 / rate; yuv = lambda x: math.floor(x + 0.5)      # yarım değer yukarı (JS Math.round gibi): Python round() 2,5 haftayı 2'ye indirir, ana sayfa aynı süreyi 18 gün gösterirdi
+    if gun < 1: return f"yaklaşık {yuv(gun*24)} saatte"
     if gun < 14: return f"yaklaşık {ondalik(gun)} günde"
-    if gun < 60: return f"yaklaşık {round(gun/7)} haftada"
-    return f"yaklaşık {round(gun/30)} ayda"
+    if gun < 60: return f"yaklaşık {yuv(gun/7)} haftada"
+    return f"yaklaşık {yuv(gun/30)} ayda"
 TR_SIRA = "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ"
 def tr_up(x): return x.replace("i", "İ").replace("ı", "I").upper()
 def tr_anahtar(x): return [TR_SIRA.index(ch) if ch in TR_SIRA else 99 for ch in tr_up(x)]
