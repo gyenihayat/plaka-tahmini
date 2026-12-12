@@ -1,7 +1,7 @@
 """Ana sayfa hesaplayıcısındaki hız ve seri süresi anlatımı, il sayfalarındaki TEK hız tanımıyla aynıdır: tahmin motorunun hızı (son ~365 günlük aralık hızlarının
 medyanı, sıra/gün). Farklı yöntemle bulunan ölçüler (forum tablolarının haftalık ortalaması) aynı büyüklükmüş gibi sunulmaz. Bir serinin süresi (1.000 sıra) aynı hızdan,
 GÜN cinsinden ve "yaklaşık" olarak hesaplanır. Testler üretim analitiğine (GoatCounter) istek göndermez (Chrome CHROME_TEMEL ile başlatılır)."""
-import functools, html, http.server, json, os, re, shutil, socket, subprocess, sys, tempfile, threading, unittest
+import functools, html, http.server, json, math, os, re, shutil, socket, subprocess, sys, tempfile, threading, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import _util as u
 import forecast as fc
@@ -10,7 +10,7 @@ from test_ana_sayfa_regresyon import CHROME, CHROME_TEMEL
 ANA = u.oku(os.path.join(u.ROOT, "index.html"))
 def tr_say(x): return f"{round(x):,}".replace(",", ".")
 def gun_metni(g):                                   # JS: toLocaleString("tr-TR", {maximumFractionDigits: g < 10 ? 1 : 0})
-    x = round(g, 1) if g < 10 else round(g)
+    x = round(g, 1) if g < 10 else math.floor(g + 0.5)     # yarım değer yukarı (JS gibi): Python round() 62,5'i 62'ye indirir, tarayıcı 63 yazar
     return f"{x:,.1f}".replace(",", "_").replace(".", ",").replace("_", ".").rstrip("0").rstrip(",") if g < 10 else f"{x:,}".replace(",", ".")
 def tr_float(t): return float(t.replace(".", "").replace(",", "."))
 
