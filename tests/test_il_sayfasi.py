@@ -109,8 +109,8 @@ class HizVeSure(unittest.TestCase):
             self.assertLessEqual(abs(deger - beklenen), 0.5 if m[4] != "günde" else 0.06, (s["il"], m[0], gun))
             self.assertEqual(m[4], "saatte" if gun < 1 else "günde" if gun < 14 else "haftada" if gun < 60 else "ayda", s["il"])
 
-    def test_ornek_ilerleme_degerleri(self):           # belgenin örneği: Konya ~3,8 gün (eski ifade "yaklaşık bir hafta" yanlıştı); 11 Aralık 2026 verisiyle 3,8
-        h = sayfa("Konya"); self.assertIn("yaklaşık 3,8 günde dolar", h)
+    def test_ornek_ilerleme_degerleri(self):           # belgenin örneği: Konya ~3,8 gün (eski ifade "yaklaşık bir hafta" yanlıştı); 18 Aralık 2026 verisiyle 3,9
+        h = sayfa("Konya"); self.assertIn("yaklaşık 3,9 günde dolar", h)
 
 class Guncellik(unittest.TestCase):
     """#bayat güncellik uyarısı 81 ilde tek kuralla (pilot ve pilot dışı aynı kod yolu): veri tazeyken HTML'de boş ve gizli (JS'siz okuyucu yanlış uyarı görmez);
@@ -134,13 +134,13 @@ class Guncellik(unittest.TestCase):
     def test_uretimde_takvim_gunune_gore_21_gunden_eskiyse_html_de_gorunur_metin(self):
         d = u.kopya()
         try:
-            # son gözlem 11 Aralık (Cuma). 1 Ocak 2027 (Cuma, resmî tatil): 21 gün (uyarı yok); 2 Ocak Cumartesi: 22 gün, 3 Ocak Pazar: 23 gün (uyarı var; iş günü sayılsaydı
-            # ikisi de 31 Aralık'a göre 20 gün olurdu); 5 Ocak: 25 gün. Tahminin referans günü tatil ve hafta sonunda 31 Aralık'ta kalır. Görünür metin JS kapalıyken de okunur.
-            for bugun, gorunur, referans in (("2027-01-01", False, "2026-12-31"), ("2027-01-02", True, "2026-12-31"), ("2027-01-03", True, "2026-12-31"), ("2027-01-05", True, "2027-01-05")):
+            # son gözlem 18 Aralık (Cuma). 8 Ocak 2027: 21 gün (uyarı yok); 9 Ocak Cumartesi: 22 gün, 10 Ocak Pazar: 23 gün (uyarı var; iş günü sayılsaydı
+            # ikisi de 8 Ocak'a göre 21 gün olurdu); 12 Ocak: 25 gün. Görünür metin JS kapalıyken de okunur.
+            for bugun, gorunur, referans in (("2027-01-08", False, "2027-01-08"), ("2027-01-09", True, "2027-01-08"), ("2027-01-10", True, "2027-01-08"), ("2027-01-12", True, "2027-01-12")):
                 r = u.uret(d, "--bugun", bugun, "--iller", "konya,ankara"); self.assertEqual(r.returncode, 0, r.stderr)
                 for sl in ("konya", "ankara"):          # pilot dışı ve pilot il
                     h = u.oku(os.path.join(d, "il", sl + ".html"))
-                    self.assertEqual(re.findall(BAYAT_RE, h), [("", BAYAT.format("11 Aralık 2026"))] if gorunur else [(" hidden", "")], (sl, bugun))
+                    self.assertEqual(re.findall(BAYAT_RE, h), [("", BAYAT.format("18 Aralık 2026"))] if gorunur else [(" hidden", "")], (sl, bugun))
                     self.assertEqual("günden eski" in betiksiz(h), gorunur, (sl, bugun))
                     self.assertIn(f'data-baslangic="{referans}"', h, (sl, bugun))                               # tahminin referans günü iş günü kuralıyla kalır
         finally: shutil.rmtree(d, ignore_errors=True)
@@ -166,20 +166,20 @@ class Guncellik(unittest.TestCase):
     def test_ayni_gun_uretim_ve_ziyaret_ayni_uyari_durumu(self):
         d = u.kopya()
         try:
-            for i in range(8):                          # 30 Aralık 2026 – 6 Ocak 2027 (1 Ocak resmî tatil, 2–3 Ocak hafta sonu); son gözlem 11 Aralık: yaş 19–26
-                bugun = dt.date(2026, 12, 30) + dt.timedelta(i); r = u.uret(d, "--bugun", bugun.isoformat(), "--iller", "konya"); self.assertEqual(r.returncode, 0, r.stderr)
+            for i in range(8):                          # 6 – 13 Ocak 2027 (9–10 Ocak hafta sonu); son gözlem 18 Aralık: yaş 19–26
+                bugun = dt.date(2027, 1, 6) + dt.timedelta(i); r = u.uret(d, "--bugun", bugun.isoformat(), "--iller", "konya"); self.assertEqual(r.returncode, 0, r.stderr)
                 h = os.path.join(d, "il", "konya.html"); statik = re.findall(BAYAT_RE, u.oku(h))[0][0] == ""
                 x = u.canli_sonuc(h, [int(dt.datetime(bugun.year, bugun.month, bugun.day, 9, tzinfo=dt.timezone.utc).timestamp() * 1000)])[0]          # aynı gün TR 12:00
-                beklenen = (bugun - dt.date(2026, 12, 11)).days > 21
-                self.assertEqual((statik, x["bayat"]), (beklenen, beklenen), bugun); self.assertEqual(x["bayatMetin"], BAYAT.format("11 Aralık 2026") if beklenen else None, bugun)
+                beklenen = (bugun - dt.date(2026, 12, 18)).days > 21
+                self.assertEqual((statik, x["bayat"]), (beklenen, beklenen), bugun); self.assertEqual(x["bayatMetin"], BAYAT.format("18 Aralık 2026") if beklenen else None, bugun)
         finally: shutil.rmtree(d, ignore_errors=True)
 
     @unittest.skipUnless(u.NODE, "node kurulu değil")
     def test_js_ziyaret_tarihine_gore_metni_yazar_ve_gosterir(self):
         an = lambda y, m, d, sa=12, dk=0: int(dt.datetime(y, m, d, sa, dk, tzinfo=dt.timezone.utc).timestamp() * 1000)
-        # son gözlem 11 Aralık; Türkiye takvim gününe göre yaş: 7, 21, 21 (TR 1 Ocak 23:59), 22 (TR 2 Ocak 00:00), 22 (Cumartesi; iş günü kuralından bağımsız), 94
-        anlar = [an(2026, 12, 18), an(2027, 1, 1), an(2027, 1, 1, 20, 59), an(2027, 1, 1, 21, 0), an(2027, 1, 2), an(2027, 3, 15)]
-        beklenen = [False, False, False, True, True, True]; m = BAYAT.format("11 Aralık 2026")
+        # son gözlem 18 Aralık; Türkiye takvim gününe göre yaş: 7, 21, 21 (TR 8 Ocak 23:59), 22 (TR 9 Ocak 00:00), 22 (Cumartesi; iş günü kuralından bağımsız), 94
+        anlar = [an(2026, 12, 25), an(2027, 1, 8), an(2027, 1, 8, 20, 59), an(2027, 1, 8, 21, 0), an(2027, 1, 9), an(2027, 3, 22)]
+        beklenen = [False, False, False, True, True, True]; m = BAYAT.format("18 Aralık 2026")
         for il in ("konya", "ankara"):
             for tz in (None, "America/Los_Angeles", "Asia/Tokyo"):
                 r = u.canli_sonuc(os.path.join(u.ROOT, "il", il + ".html"), anlar, tz)
@@ -190,9 +190,9 @@ class Guncellik(unittest.TestCase):
     def test_uretimde_eski_sayfada_js_ayni_uyariyi_korur(self):
         d = u.kopya()
         try:
-            r = u.uret(d, "--bugun", "2027-01-05", "--iller", "konya"); self.assertEqual(r.returncode, 0, r.stderr)
-            x = u.canli_sonuc(os.path.join(d, "il", "konya.html"), [int(dt.datetime(2027, 1, 5, 12, tzinfo=dt.timezone.utc).timestamp() * 1000)])[0]
-            self.assertEqual((x["bayat"], x["bayatMetin"], x["hatalar"]), (True, BAYAT.format("11 Aralık 2026"), []))
+            r = u.uret(d, "--bugun", "2027-01-12", "--iller", "konya"); self.assertEqual(r.returncode, 0, r.stderr)
+            x = u.canli_sonuc(os.path.join(d, "il", "konya.html"), [int(dt.datetime(2027, 1, 12, 12, tzinfo=dt.timezone.utc).timestamp() * 1000)])[0]
+            self.assertEqual((x["bayat"], x["bayatMetin"], x["hatalar"]), (True, BAYAT.format("18 Aralık 2026"), []))
         finally: shutil.rmtree(d, ignore_errors=True)
 
 class AcilirBolumlerVeBaglantilar(unittest.TestCase):
