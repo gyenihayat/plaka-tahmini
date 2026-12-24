@@ -70,6 +70,18 @@ def istatistik_baglantisi(kod=None):
     kutu = "display:block;padding:14px 16px;border:1.5px solid #2f9e73;border-radius:10px;background:#e4f4ec;color:#0d5c3f;text-align:center;text-decoration:none"
     return (f'<p class="istatistik" style="margin:14px 0"><a href="/istatistik{q}" style="{kutu}"><span style="display:block;font-size:1.0625rem;font-weight:600">Plaka istatistikleri ve grafikler</span>'
             '<span style="display:block;font-size:15px;color:#2b5a47;margin-top:2px">Haftalık ve aylık artış, illerle karşılaştırma</span></a></p>')
+# "Haritadan il seç" (ana sayfa, il aramasının altı): Türkiye haritası -> coğrafi bölge -> il -> /il/<slug>. Statik HTML'de yalnızca kapalı bir <details> satırı ve
+# bölüm ilk açıldığında assets/harita.js'i yükleyen kısa betik bulunur; harita, bölge düğmeleri ve il bağlantıları tarayıcıda, kullanıcı bölümü açınca oluşturulur
+# (assets/harita.js + harita_uret.py'nin ürettiği assets/harita-veri.js). Yani taranan HTML'e bağlantı, başlık ya da metin EKLENMEZ; ilk yüklemede ek istek yoktur.
+# JS yokken bölüm hidden kalır (satır içi betik gösterir; öğenin hemen ardında çalıştığı için düzen kayması olmaz). <!--ANA:HARITA--> işaretleri arasındadır ve
+# KATKI/ISTATISTIK gibi ana sayfa parmak izine (sitemap lastmod) GİRMEZ; stil satır içidir ve harita.js'tedir, ortak CSS'e dokunulmaz.
+def harita_bolumu():
+    ozet = "cursor:pointer;padding:11px 14px;border:1px solid #8b94a5;border-radius:8px;background:#fff;color:#1f4fb0;font-weight:600"
+    betik = ('(function(){var d=document.getElementById("harita"),ic=document.getElementById("harita-ic"),y=0;d.hidden=false;'
+             'd.addEventListener("toggle",function(){if(!d.open||y)return;y=1;ic.textContent="Harita yükleniyor…";var s=document.createElement("script");s.src="/assets/harita.js";'
+             's.onerror=function(){ic.textContent="Harita yüklenemedi. İlinizi yukarıdaki arama kutusundan ya da sayfanın altındaki il listesinden seçebilirsiniz.";};document.body.appendChild(s);});})();')
+    return (f'<details class="harita" id="harita" hidden style="margin:14px 0 0"><summary style="{ozet}">Haritadan il seç</summary><div id="harita-ic" style="padding:12px 0 0"></div></details>\n'
+            f'<script>{betik}</script>')
 BAYAT_ESIK_GUN = 21   # son gözlem bundan eskiyse (üretim anında statik, ziyaret anında JS ile) kısa güncellik uyarısı gösterilir
 # #bayat uyarısı (81 il, tek kod yolu): veri tazeyken uyarı METNİ HTML'de yer almaz; öğe boş ve hidden'dır (JS çalıştırmayan bot/metin çıkarıcı yanlışlıkla "21 günden eski" okumasın).
 # Üretim anında veri zaten eskiyse metin HTML'de ve görünürdür (JS kapalıyken de okunur). Ziyaret anında eşik aşılmışsa satır içi betik metni (öğe boşsa) yazar ve gösterir.
@@ -342,12 +354,13 @@ def ana_sayfa_guncelle():
     h = _bolge(h, "<!--ANA:IL-BAGLANTILAR-->", "<!--/ANA:IL-BAGLANTILAR-->", bag_html)
     h = _bolge(h, "<!--ANA:KATKI-->", "<!--/ANA:KATKI-->", katki_baglantisi())
     h = _bolge(h, "<!--ANA:ISTATISTIK-->", "<!--/ANA:ISTATISTIK-->", istatistik_baglantisi())
+    h = _bolge(h, "<!--ANA:HARITA-->", "<!--/ANA:HARITA-->", harita_bolumu())
     h = _bolge(h, "<!--ANA:OLCUM-NOTU-->", "<!--/ANA:OLCUM-NOTU-->", OLCUM_NOTU_ANA)
     h = _bolge(h, "<!--ANA:TARIH-ARACI-->", "<!--/ANA:TARIH-ARACI-->", tarih_arac_html(True))
     # Anlamlı içerik parmak izi: kartlardaki günlük seri/tarih değişimi tek başına yeni içerik SAYILMAZ; gözlem verisi (DATA), metin, şablon ve CSS değişimi sayılır.
     # İz index.html içinde saklanır (git'e ya da saate bağlı değil); değişmediyse sitemap lastmod'u korunur.
     _iz_girdisi = re.sub(r"(<!--ANA:SURUM-->).*?(<!--/ANA:SURUM-->)", r"\1\2", re.sub(r'(data-kart="(?:plaka|tarih)">)[^<]*', r"\1", h), flags=re.S)
-    _iz_girdisi = re.sub(r"<!--ANA:OLCUM-NOTU-->.*?<!--/ANA:OLCUM-NOTU-->\n|<!--ANA:KATKI-->.*?<!--/ANA:KATKI-->\n|<!--ANA:ISTATISTIK-->.*?<!--/ANA:ISTATISTIK-->\n|<!--OLCUM-->.*?<!--/OLCUM-->\n", "", _iz_girdisi, flags=re.S)       # analitik betiği/notu anlamlı içerik değildir       # izin kendisi ve günlük değerler girdiye katılmaz
+    _iz_girdisi = re.sub(r"<!--ANA:OLCUM-NOTU-->.*?<!--/ANA:OLCUM-NOTU-->\n|<!--ANA:KATKI-->.*?<!--/ANA:KATKI-->\n|<!--ANA:ISTATISTIK-->.*?<!--/ANA:ISTATISTIK-->\n|<!--ANA:HARITA-->.*?<!--/ANA:HARITA-->\n|<!--OLCUM-->.*?<!--/OLCUM-->\n", "", _iz_girdisi, flags=re.S)       # analitik betiği/notu anlamlı içerik değildir       # izin kendisi ve günlük değerler girdiye katılmaz
     yeni_iz = hashlib.sha256(_iz_girdisi.encode("utf-8")).hexdigest()[:16]
     h = _bolge(h, "<!--ANA:SURUM-->", "<!--/ANA:SURUM-->", yeni_iz)
     with open("index.html", "w", encoding="utf-8") as f: f.write(h)

@@ -1,0 +1,94 @@
+<!-- "Haritadan il seç" harness'ı: ana sayfa iframe'lerde açılır; bölüm açılmadan önceki durum, Türkiye görünümü, 7 bölge görünümü (bağlantılar, dokunma noktaları, taşma),
+     dokunmatik/fare/klavye etkileşimi ve gerçek geçişler ölçülür. MOD: "tam" | "veri-yok" (harita-veri.js engelli) | "betik-yok" (harita.js engelli). tests/test_harita.py kullanır. -->
+<!doctype html><meta charset="utf-8"><body style="margin:0"><pre id="o">çalışıyor</pre><div id="k"></div>
+<script>
+const GENISLIKLER = __GENISLIKLER__, ETKILESIM = __ETKILESIM__, MOD = __MOD__, out = [];
+function yukle(src, w) { return new Promise(r => { const f = document.createElement("iframe"); f.style.cssText = `width:${w}px;height:4200px;border:0;display:block`; f.onload = () => r(f); f.src = src; document.getElementById("k").appendChild(f); }); }
+const bekle = ms => new Promise(r => setTimeout(r, ms));
+const hazir = async win => { for (let i = 0; i < 240 && !(win.PlakaHarita && win.PlakaHarita.durum().hazir); i++) await bekle(25); return !!(win.PlakaHarita && win.PlakaHarita.durum().hazir); };
+const duz = s => s.replace(/\s+/g, " ").trim();
+(async () => {
+  for (const w of GENISLIKLER) {
+    let f = await yukle("/", w), win = f.contentWindow, d = win.document, de = d.documentElement; await d.fonts.ready; await bekle(100);
+    let q = s => d.querySelector(s), qa = s => [...d.querySelectorAll(s)]; const R = e => e.getBoundingClientRect();
+    const det = q("#harita"), oz = det.querySelector("summary"), kaynak = () => win.performance.getEntriesByType("resource").map(e => e.name.replace(/^https?:\/\/[^/]+/, "")).filter(n => /harita/.test(n));
+    const olaylar = () => win.eval("PlakaOlcum.kayit.slice()"), hesaplaUst = () => R(q("#hesapla")).top + win.scrollY;
+    const r = {w, cw: de.clientWidth, once: {gizli: det.hidden, acik: det.open, ozetYuk: R(oz).height, ozetMetin: oz.textContent, sw: de.scrollWidth, kaynak: kaynak(), icBos: q("#harita-ic").childNodes.length === 0, olay: olaylar(),
+      formAlt: R(q("#il-form")).bottom, ozetUst: R(oz).top, hesaplaUst: hesaplaUst(), ilBolumde: !!q("section.il-bolum > #harita"), aramaVar: !!q("#il-ara"), ilBag: qa('nav.iller-liste a[href^="/il/"]').length, kart: qa("a.kart").length}};
+    oz.click(); await bekle(60);
+    if (MOD !== "tam") {
+      await bekle(600); const ic = q("#harita-ic"), dug = ic.querySelector("button.hr-liste");
+      r.engel = {acik: det.open, metin: duz(ic.textContent), dugme: !!dug, sw: de.scrollWidth, hazir: !!(win.PlakaHarita && win.PlakaHarita.durum().hazir), svg: qa("#harita-ic svg").length};
+      if (dug) { dug.click(); await bekle(30); const ilk = q("nav.iller-liste a"); r.engel.odakIlListesi = d.activeElement === ilk; r.engel.ilkBag = ilk.getAttribute("href"); }
+      f.remove(); out.push(r); continue;
+    }
+    r.hazir = await hazir(win);
+    const tr = q("svg.hr-svg");
+    r.tr = {acik: det.open, baslik: q("#hr-baslik").textContent, svg: {gen: R(tr).width, yuk: R(tr).height, sol: R(tr).left, sag: R(tr).right}, sw: de.scrollWidth, kaynak: kaynak(), olay: olaylar(),
+      bolge: qa("svg.hr-svg .hr-b").map(g => ({i: +g.dataset.b, gen: R(g).width, yuk: R(g).height, il: g.querySelectorAll("path").length, baslik: g.querySelector("title").textContent})),
+      etiket: qa("svg.hr-svg text").map(t => ({metin: t.textContent, sol: R(t).left, sag: R(t).right})), ariaGizli: tr.getAttribute("aria-hidden"),
+      cip: qa("button.hr-cip").map(b => ({i: +b.dataset.b, metin: duz(b.textContent), etiket: b.getAttribute("aria-label"), yuk: R(b).height})),
+      atif: qa(".hr-not a").map(a => [a.getAttribute("href"), a.textContent]), not: duz(q(".hr-not").textContent), ilBagHaritada: qa('#harita-ic a[href^="/il/"]').length, hesaplaKaydi: hesaplaUst() - r.once.hesaplaUst};
+    r.bolgeler = [];
+    for (let i = 0; i < 7; i++) {
+      if (i % 2) q(`button.hr-cip[data-b="${i}"]`).click(); else q(`svg.hr-svg .hr-b[data-b="${i}"]`).dispatchEvent(new win.MouseEvent("click", {bubbles: true, cancelable: true}));       // çift sıra: haritadan (gerçek tıklama gibi iptal edilebilir olay), tek sıra: düğmeden
+      await bekle(30);
+      const b = {i, adresEki: win.location.hash, baslik: q("#hr-baslik").textContent, svg: qa("svg.hr-svg").map(s => ({gen: R(s).width, yuk: R(s).height, sag: R(s).right})), altBaslik: qa(".hr-alt").map(e => duz(e.textContent)),
+        cipler: qa("a.hr-cip").map(a => ({kod: +a.dataset.kod, href: a.getAttribute("href"), metin: duz(a.textContent), yuk: R(a).height})), harita: {}, sw: de.scrollWidth,
+        geriOdak: d.activeElement === q(".hr-geri"), geriYuk: R(q(".hr-geri")).height, secim: duz(q("#hr-secim").textContent), secimYuk: R(q("#hr-secim")).height, atif: qa(".hr-not a").length,
+        cevreIl: qa("svg.hr-svg path.hr-cevre, svg.hr-svg path.hr-komsu").length};
+      for (const t of qa("svg.hr-svg text[data-kod]")) {
+        const kod = +t.dataset.kod, k = R(t), x = k.left + k.width / 2, y = k.top + k.height / 2, a = q(`svg.hr-svg a.hr-il[data-kod="${kod}"]`);
+        const bul = (dx, dy) => { const e = d.elementFromPoint(x + dx, y + dy), il = e && e.closest("[data-kod]"); return il ? +il.dataset.kod : null; };
+        b.harita[kod] = {href: a.getAttribute("href"), merkez: bul(0, 0), cevre: [bul(-9, 0), bul(9, 0), bul(0, -9), bul(0, 9)], daire: !!q(`svg.hr-svg a.hr-il[data-kod="${kod}"] circle`), etiket: t.textContent,
+          baslik: a.querySelector("title").textContent, tabindex: a.getAttribute("tabindex")};
+      }
+      q(".hr-geri").click(); await bekle(20);
+      b.geri = {gorunum: win.PlakaHarita.durum().gorunum, odak: d.activeElement === q(`button.hr-cip[data-b="${i}"]`), baslik: q("#hr-baslik").textContent, svg: qa("svg.hr-svg").length};
+      r.bolgeler.push(b);
+    }
+    if (ETKILESIM.includes(w)) {
+      let engelle = true; const tik = [];
+      d.addEventListener("click", e => { tik.push(e.defaultPrevented); if (engelle) e.preventDefault(); });            // belge düzeyinde (harita işleyicisinden SONRA): bileşenin engelleyip engellemediğini kaydeder, gerçek geçişi durdurur
+      const dokun = (kod, tip) => { const t = q(`svg.hr-svg text[data-kod="${kod}"]`), k = R(t), e = d.elementFromPoint(k.left + k.width / 2, k.top + k.height / 2);
+        e.dispatchEvent(new win.PointerEvent("pointerdown", {bubbles: true, pointerType: tip})); e.dispatchEvent(new win.MouseEvent("click", {bubbles: true, cancelable: true})); return tik[tik.length - 1]; };
+      r.dokunma = [];
+      for (const [bi, kod] of [[0, 77], [6, 79], [0, 34], [0, 41]]) {            // Yalova, Kilis, İstanbul, Kocaeli
+        win.PlakaHarita.bolgeAc(bi); await bekle(20);
+        const ilk = dokun(kod, "touch"), kutu = q("#hr-secim"), ac = kutu.querySelector("a.hr-ac");
+        const x = {kod, ilkEngellendi: ilk, secili: win.PlakaHarita.durum().secili, metin: duz(kutu.textContent), acHref: ac && ac.getAttribute("href"), acYuk: ac ? R(ac).height : 0, acGorunur: ac ? R(ac).bottom <= win.innerHeight && R(ac).top >= 0 : false,
+          secSinif: qa(`#harita-ic [data-kod="${kod}"].hr-sec`).length, cipSecili: !!q(`a.hr-cip[data-kod="${kod}"].hr-sec`), sw: de.scrollWidth};
+        x.ikinciEngellendi = dokun(kod, "touch"); r.dokunma.push(x);
+      }
+      win.PlakaHarita.bolgeAc(0); await bekle(20); dokun(77, "touch");
+      r.degisim = {engellendi: dokun(16, "touch"), secili: win.PlakaHarita.durum().secili, eskiSecim: qa('#harita-ic [data-kod="77"].hr-sec').length, metin: duz(q("#hr-secim").textContent)};
+      win.PlakaHarita.bolgeAc(1); await bekle(20); r.fare = {engellendi: dokun(35, "mouse"), secili: win.PlakaHarita.durum().secili};
+      let cip = q('a.hr-cip[data-kod="35"]'); cip.focus();
+      r.odak = {aktif: d.activeElement === cip, gorunur: cip.matches(":focus-visible"), cerceve: win.getComputedStyle(cip).outlineStyle + " " + win.getComputedStyle(cip).outlineWidth, vurgu: !!q('svg.hr-svg a.hr-il[data-kod="35"].hr-on'),
+        kutu: duz(q("#hr-secim").textContent), svgSekme: qa("svg.hr-svg a, svg.hr-svg [tabindex]").every(e => e.getAttribute("tabindex") === "-1"), ariaGizli: qa("svg.hr-svg").every(s => s.getAttribute("aria-hidden") === "true")};
+      cip.blur(); r.odak.sonra = {vurgu: !!q('svg.hr-svg a.hr-il[data-kod="35"].hr-on'), kutu: duz(q("#hr-secim").textContent)};
+      cip.focus(); win.PlakaHarita.sec(35); f.style.width = (w - 40) + "px"; win.PlakaHarita.yenile(); await bekle(30);                                       // genişlik değişince yeniden çizim: odak ve seçim korunur (headless --dump-dom kare üretmediği için ResizeObserver yerine aynı işlev doğrudan çağrılır)
+      r.yeniden = {ayniOge: q('a.hr-cip[data-kod="35"]') !== cip, odak: d.activeElement === q('a.hr-cip[data-kod="35"]'), secili: win.PlakaHarita.durum().secili, kutu: duz(q("#hr-secim").textContent), svgGen: R(q("svg.hr-svg")).width, sw: de.scrollWidth, cw: de.clientWidth};
+      f.style.width = w + "px"; win.PlakaHarita.yenile(); await bekle(30); cip = q('a.hr-cip[data-kod="35"]');
+      cip.focus(); cip.dispatchEvent(new win.KeyboardEvent("keydown", {key: "Escape", bubbles: true})); await bekle(20); r.escape = win.PlakaHarita.durum().gorunum;
+      r.olaySon = olaylar().filter(a => a === "ana-harita-ac").length;
+      // gerçek geçişler: (1) seçim kutusundaki düğme, (2) listedeki il bağlantısı, (3) harita açıkken mevcut il araması
+      engelle = false; win.PlakaHarita.bolgeAc(0); await bekle(20); dokun(77, "touch");
+      let yuklendi = new Promise(res => f.addEventListener("load", res, {once: true})); q("#hr-secim a.hr-ac").click(); await yuklendi; await bekle(120);
+      r.gitDugme = {yol: f.contentWindow.location.pathname, baslik: f.contentWindow.document.title}; f.remove();
+      for (const [ad, eylem] of [["gitListe", (d2, w2) => { w2.PlakaHarita.bolgeAc(6); d2.querySelector('a.hr-cip[data-kod="79"]').click(); }],
+                                 ["gitArama", (d2, w2) => { w2.PlakaHarita.bolgeAc(3); d2.getElementById("il-ara").value = "42"; d2.querySelector("#il-form button[type=submit]").click(); }]]) {
+        f = await yukle("/", w); const w2 = f.contentWindow, d2 = w2.document; d2.querySelector("#harita summary").click(); await hazir(w2);
+        yuklendi = new Promise(res => f.addEventListener("load", res, {once: true})); eylem(d2, w2); await yuklendi; await bekle(120);
+        r[ad] = {yol: f.contentWindow.location.pathname, baslik: f.contentWindow.document.title}; f.remove();
+      }
+      // harita açıkken hedef plaka hesaplayıcısı çalışır
+      f = await yukle("/", w); { const w2 = f.contentWindow, d2 = w2.document; d2.querySelector("#harita summary").click(); await hazir(w2); w2.PlakaHarita.bolgeAc(2);
+        d2.getElementById("target").value = "ZZZ 999"; d2.getElementById("btn-target").click(); await bekle(60); const s = d2.getElementById("target-res");
+        r.hesap = {gorunur: w2.getComputedStyle(s).display !== "none", metin: duz(s.textContent).slice(0, 80), sw: d2.documentElement.scrollWidth, cw: d2.documentElement.clientWidth}; }
+    }
+    f.remove(); out.push(r);
+  }
+  document.getElementById("o").textContent = "SONUC " + JSON.stringify(out);
+})().catch(e => { document.getElementById("o").textContent = "HATA " + (e && e.stack || e); });
+</script>

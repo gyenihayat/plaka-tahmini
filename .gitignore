@@ -3,3 +3,6 @@
 # Kullanıcı geri bildirim kayıtları ASLA bu depoda tutulmaz (ayrı özel depoya yazılır); kazara eklenmesin
 oneriler.txt
 plaka_bildirimleri.txt
+
+# Harita kaynak verisi (geoBoundaries GeoJSON, ~1,5 MB): harita_uret.py gerektiğinde indirir; depoya yalnızca üretilen harita-veri.js girer
+.harita_kaynak/

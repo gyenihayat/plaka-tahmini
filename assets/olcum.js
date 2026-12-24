@@ -6,9 +6,10 @@
 const PlakaOlcum = (function () {
   const URETIM_HOST = "plakatahmini.com", SAYAC = "https://plakatahmini.goatcounter.com/count", BETIK = "https://gc.zgo.at/count.js";
   // ana-/il- önekli hesaplayıcı ve tarih sorgusu (ana|il-tarih-hesapla|sonuc|hata) olayları, ana sayfa il araması ve üç büyük il kartı (il adresi gibi herkese açık bir ad: kart tıklaması)
+  // "Haritadan il seç" bölümünün ilk açılışı (ana-harita-ac: seçilen bölge ya da il gönderilmez)
   // ve /geri-bildirim formlarının, GitHub'a kaydedildikten SONRA gönderilen iki anonim olayı (plaka_bildirimi, genel_oneri): içerik, il, tarih, isim ya da mesaj taşımaz.
   // Hata kategorisi olayları (aşağıdaki KATEGORI_OLAYLARI): başarısız bir işlemde mevcut toplam hata olayına EK olarak tek bir sabit kategori; kategori listesi kapalıdır.
-  const IZINLI = /^(?:(?:ana|il)-hesapla-(?:basla|sonuc|hata)|ana-hesapla-hata\/(?:bos|tek-harf|iki-harf|format|karakter|il-kodu|hesaplama)|il-hesapla-hata\/(?:bos|tek-harf|iki-harf|format|karakter|il-kodu|baska-il|atla|hesaplama)|(?:ana|il)-tarih-(?:hesapla|sonuc|hata)|ana-il-ara|ana-il-ara-hata|ana-il-ara-hata\/(?:bos|belirsiz|bulunamadi|celisik)|ana-kart-tikla\/[a-z]+|plaka_bildirimi|genel_oneri)$/;
+  const IZINLI = /^(?:(?:ana|il)-hesapla-(?:basla|sonuc|hata)|ana-hesapla-hata\/(?:bos|tek-harf|iki-harf|format|karakter|il-kodu|hesaplama)|il-hesapla-hata\/(?:bos|tek-harf|iki-harf|format|karakter|il-kodu|baska-il|atla|hesaplama)|(?:ana|il)-tarih-(?:hesapla|sonuc|hata)|ana-il-ara|ana-il-ara-hata|ana-il-ara-hata\/(?:bos|belirsiz|bulunamadi|celisik)|ana-kart-tikla\/[a-z]+|ana-harita-ac|plaka_bildirimi|genel_oneri)$/;
   // Kategori -> olay adı: yalnızca bu sabit tablodan seçilir (girdiden olay adı üretilmez). Ana sayfada "baska-il" (il seçimi koda göre değişir) ve "atla"
   // (geçersiz atlanacak seri hesaplamayı durdurmaz, ayrı uyarı gösterilir) oluşmaz; bu yüzden ana sayfa tablosunda yoktur.
   const KATEGORI_OLAYLARI = Object.freeze({

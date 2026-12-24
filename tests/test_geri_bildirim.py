@@ -100,7 +100,8 @@ class YapiVeSayfa(unittest.TestCase):
         yorumsuz = lambda t: "\n".join(l for l in t.split("\n") if not l.lstrip().startswith("//"))
         yeni = yorumsuz(u.oku(os.path.join(u.ROOT, "assets", "olcum.js"))).replace("|plaka_bildirimi|genel_oneri", "")
         kategori = (r"\|ana-hesapla-hata\\/\(\?:bos\|tek-harf\|iki-harf\|format\|karakter\|il-kodu\|hesaplama\)\|il-hesapla-hata\\/\(\?:bos\|tek-harf\|iki-harf\|format\|karakter\|il-kodu\|baska-il\|atla\|hesaplama\)",
-                    r"\|ana-il-ara-hata\\/\(\?:bos\|belirsiz\|bulunamadi\|celisik\)", r"  const KATEGORI_OLAYLARI = .*?\n(?=  const kayit = \[\];)", r", KATEGORI_OLAYLARI, kategoriOlayi, hedefHataKategorisi, girisBicimi(?= \})")
+                    r"\|ana-il-ara-hata\\/\(\?:bos\|belirsiz\|bulunamadi\|celisik\)", r"  const KATEGORI_OLAYLARI = .*?\n(?=  const kayit = \[\];)", r", KATEGORI_OLAYLARI, kategoriOlayi, hedefHataKategorisi, girisBicimi(?= \})",
+                    r"\|ana-harita-ac(?=\)\$/;)")                          # Aralık 2026: "Haritadan il seç" açılış olayı (tek ad, parametresiz)
         for desen in kategori: yeni, n = re.subn(desen, "", yeni, count=1, flags=re.S); self.assertEqual(n, 1, desen)
         self.assertEqual(yeni, yorumsuz(git("show", f"{ONCEKI_URETIM}:assets/olcum.js")))
 

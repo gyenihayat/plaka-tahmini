@@ -143,6 +143,10 @@ table.t th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:va
       <p id="il-ipucu" class="ipucu">Listeden seçin ya da yazın; 81 ilin tamamı aşağıdaki bağlantılarda da bulunur.</p>
       <p id="il-hata" class="hata" role="alert"></p>
     </form>
+<!--ANA:HARITA-->
+<details class="harita" id="harita" hidden style="margin:14px 0 0"><summary style="cursor:pointer;padding:11px 14px;border:1px solid #8b94a5;border-radius:8px;background:#fff;color:#1f4fb0;font-weight:600">Haritadan il seç</summary><div id="harita-ic" style="padding:12px 0 0"></div></details>
+<script>(function(){var d=document.getElementById("harita"),ic=document.getElementById("harita-ic"),y=0;d.hidden=false;d.addEventListener("toggle",function(){if(!d.open||y)return;y=1;ic.textContent="Harita yükleniyor…";var s=document.createElement("script");s.src="/assets/harita.js";s.onerror=function(){ic.textContent="Harita yüklenemedi. İlinizi yukarıdaki arama kutusundan ya da sayfanın altındaki il listesinden seçebilirsiniz.";};document.body.appendChild(s);});})();</script>
+<!--/ANA:HARITA-->
   </section>
 
   <section class="arac" id="hesapla" aria-labelledby="arac-baslik">
