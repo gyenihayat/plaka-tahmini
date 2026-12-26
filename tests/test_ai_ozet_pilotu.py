@@ -66,7 +66,7 @@ class GozlemTahminAyrimi(unittest.TestCase):
             buyuk = re.search(r'class="buyuk mono" data-live="plaka">([^<]*)<', h)[1]
             self.assertNotEqual(buyuk, plaka); self.assertNotIn(buyuk, ozet(h))                                   # tahmin cevaba sızmaz
             self.assertIn(plaka, ozet(h)); self.assertIn(tr(ld), metin(ozet(h)))
-            self.assertIn('<span data-live="tarih">12 Kasım 2026</span> itibarıyla · tahmindir', h)              # statik tahmin her zaman kendi tarihiyle
+            self.assertIn('<span data-live="tarih">12 Kasım 2026</span> itibarıyla · <span data-live="etiket">tahmindir</span></p>', h)              # statik tahmin her zaman kendi tarihiyle
             self.assertIn(f'data-guncelleme>{tr(dt.date.fromisoformat(once))}</time>', h)                        # yalnızca tahmin günü değişti: sayfa güncellemesi tarihi oynamaz
         finally: shutil.rmtree(d, ignore_errors=True)
 

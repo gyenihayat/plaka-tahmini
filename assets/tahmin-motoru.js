@@ -271,11 +271,12 @@ const AYLAR_TR = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","A�
 const trTarihGun = day => { const x = new Date(EPOCH + day*DAY); return x.getUTCDate() + " " + AYLAR_TR[x.getUTCMonth()] + " " + x.getUTCFullYear(); };
 // Bir ilin verilen takvim gününe ait tahmini serisi (kullanıcının "atlanacak seriler" seçimi etkilemez: EXCL geçici olarak boşaltılır).
 // Ana sayfa kartları ve il sayfasındaki büyük tahmin AYNI fonksiyonu kullanır; null: alfabe dışı.
+// gozlem: gün son kayıtlı gözlem günüyse (gözlem günü, ardından gelen hafta sonu/tatil: referans gün ilerlemez) değer tahmin değil gözlemin kendisidir; etiket buna göre yazılır.
 function guncelSeriBilgisi(s, gun){
   const eski = EXCL; EXCL = [];
   try {
     const n = estimateAt(s, gun).n, iv = invN(n); if (!iv) return null;
     const kod = String(s.kod).padStart(2,"0");
-    return {n, seri: kod + " " + iv.let, plaka: kod + " " + iv.let + " " + String(iv.num).padStart(3,"0"), grup: iv.let[0], tarih: trTarihGun(gun)};
+    return {n, seri: kod + " " + iv.let, plaka: kod + " " + iv.let + " " + String(iv.num).padStart(3,"0"), grup: iv.let[0], tarih: trTarihGun(gun), gozlem: gun === s.obs[s.obs.length-1][0]};
   } finally { EXCL = eski; }
 }

@@ -39,6 +39,7 @@ const PlakaAnaSayfa = (function () {
       const s = iller[k.getAttribute("data-il")]; if (!s) throw new Error("kart ili veride yok: " + k.getAttribute("data-il"));
       const b = guncelSeriBilgisi(s, ref.gun); if (!b) throw new Error("tahmin alfabe dışında");
       k.querySelector('[data-kart="plaka"]').textContent = b.plaka; k.querySelector('[data-kart="tarih"]').textContent = b.tarih;
+      const e = k.querySelector('[data-kart="etiket"]'); if (e) e.textContent = b.gozlem ? "Son gözlem" : "Tahmindir";      // referans gün son gözlem günüyse değer gözlemin kendisidir
     });
   }
   // Analitik olayı (olcum.js yüklü değilse ya da üretimde değilsek sessizce yok sayılır); yalnızca sabit olay adları, içerik gönderilmez

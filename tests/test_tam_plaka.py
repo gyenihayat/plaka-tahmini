@@ -29,7 +29,7 @@ class Il81(unittest.TestCase):
         for s in veri():
             h = sayfa(s["il"]); g, son = s["obs"][-1]; harf, no = inv(son)
             self.assertIn(f'<dt>Son kayıtlı gözlem</dt><dd class="v mono nw">{s["kod"]:02d} {harf} {no:03d}</dd>', h, s["il"])          # gözlem alanı: gerçek kayıt
-            self.assertIn('<dd class="k">tahmin; gözlem değil</dd>', h); self.assertIn("itibarıyla · tahmindir</p>", h)                                      # tahmin etiketi
+            self.assertIn('<dd class="k">tahmin; gözlem değil</dd>', h); self.assertRegex(h, r'itibarıyla · <span data-live="etiket">(tahmindir|son gözlem)</span></p>')                                      # tahmin etiketi
 
     def test_seo_alanlari_degismedi(self):
         for s in veri():
@@ -45,7 +45,7 @@ class AnaSayfaKartlari(unittest.TestCase):
         for (il, kod), (href, _, ic) in zip(KARTLAR, kartlar):
             kart = re.search(r'<span class="k-seri mono" data-kart="plaka">([^<]*)</span>', ic)[1]; h = sayfa(il); il_plaka = re.search(r'data-live="plaka">([^<]*)<', h)[1]
             self.assertRegex(kart, PLAKA); self.assertEqual(kart, il_plaka); self.assertEqual(kart, beklenen(iller[il], h)); self.assertTrue(kart.startswith(f"{kod:02d} "))
-            self.assertEqual(href, f"/il/{slug(il)}"); self.assertIn("Tahmindir", ic); self.assertIn("itibarıyla", ic); self.assertIn("Son gözlem:", ic)               # etiket, referans tarihi ve son gözlem korunur
+            self.assertEqual(href, f"/il/{slug(il)}"); self.assertRegex(ic, r'<span class="etiket" data-kart="etiket">(Tahmindir|Son gözlem)</span>'); self.assertIn("itibarıyla", ic); self.assertIn("Son gözlem:", ic)               # etiket, referans tarihi ve son gözlem korunur
 
 @unittest.skipUnless(u.NODE, "node kurulu değil")
 class PythonJsEsligi(unittest.TestCase):

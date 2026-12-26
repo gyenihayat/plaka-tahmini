@@ -76,7 +76,7 @@ const PlakaIlArac = (function () {
     const kok = doc.querySelector("[data-baslangic]"), bas = kok ? toDay(kok.getAttribute("data-baslangic")) : null;
     const ref = trReferansGun(now); let gun = ref.gun; if (bas != null && gun < bas) gun = bas;
     const b = guncelSeriBilgisi(s, gun); if (!b) throw new Error("tahmin alfabe dışında");
-    const v = { seri: b.seri, plaka: b.plaka, tarih: b.tarih, grup: b.grup, kapsamDisi: ref.kapsamDisi };
+    const v = { seri: b.seri, plaka: b.plaka, tarih: b.tarih, grup: b.grup, etiket: b.gozlem ? "son gözlem" : "tahmindir", kapsamDisi: ref.kapsamDisi };
     doc.querySelectorAll("[data-live]").forEach(e => { e.textContent = v[e.getAttribute("data-live")]; });
     const tg = doc.getElementById("tahmin-grup"); if (tg) tg.hidden = (v.grup === tg.getAttribute("data-gozlenen"));
     return v;

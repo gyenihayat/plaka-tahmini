@@ -336,7 +336,7 @@ def ana_sayfa_guncelle():
     kartlar = ""
     for kod_ in ANA_SAYFA_KARTLARI:
         k = KARTLAR[kod_]
-        kartlar += (f'<a class="kart" href="/il/{k["slug"]}" data-il="{html.escape(k["il"])}"><span class="k-ust"><span class="k-il">{html.escape(k["ad"])} · {k["kod"]}</span><span class="etiket">Tahmindir</span></span>'
+        kartlar += (f'<a class="kart" href="/il/{k["slug"]}" data-il="{html.escape(k["il"])}"><span class="k-ust"><span class="k-il">{html.escape(k["ad"])} · {k["kod"]}</span><span class="etiket" data-kart="etiket">{"Son gözlem" if k["gozlem"] else "Tahmindir"}</span></span>'
                     f'<span class="k-seri mono" data-kart="plaka">{k["plaka"]}</span><span class="k-alt"><span data-kart="tarih">{k["tarih"]}</span> itibarıyla</span>'
                     f'<span class="k-gozlem">Son gözlem: {k["g_plaka"]} · {k["g_tarih"]}</span></a>\n')
     son_gun = EPOCH + datetime.timedelta(days=max(x["obs"][-1][0] for x in iller))
@@ -359,7 +359,8 @@ def ana_sayfa_guncelle():
     h = _bolge(h, "<!--ANA:TARIH-ARACI-->", "<!--/ANA:TARIH-ARACI-->", tarih_arac_html(True))
     # Anlamlı içerik parmak izi: kartlardaki günlük seri/tarih değişimi tek başına yeni içerik SAYILMAZ; gözlem verisi (DATA), metin, şablon ve CSS değişimi sayılır.
     # İz index.html içinde saklanır (git'e ya da saate bağlı değil); değişmediyse sitemap lastmod'u korunur.
-    _iz_girdisi = re.sub(r"(<!--ANA:SURUM-->).*?(<!--/ANA:SURUM-->)", r"\1\2", re.sub(r'(data-kart="(?:plaka|tarih)">)[^<]*', r"\1", h), flags=re.S)
+    # Kart etiketi ("Tahmindir" / referans gün son gözlem günüyse "Son gözlem") de günlük değerdir: ize eski sabit biçimiyle girer (etiketin eklenmesi ve günlük değişimi lastmod'u oynatmaz)
+    _iz_girdisi = re.sub(r"(<!--ANA:SURUM-->).*?(<!--/ANA:SURUM-->)", r"\1\2", re.sub(r'(data-kart="(?:plaka|tarih)">)[^<]*', r"\1", re.sub(r'<span class="etiket" data-kart="etiket">[^<]*</span>', '<span class="etiket">Tahmindir</span>', h)), flags=re.S)
     _iz_girdisi = re.sub(r"<!--ANA:OLCUM-NOTU-->.*?<!--/ANA:OLCUM-NOTU-->\n|<!--ANA:KATKI-->.*?<!--/ANA:KATKI-->\n|<!--ANA:ISTATISTIK-->.*?<!--/ANA:ISTATISTIK-->\n|<!--ANA:HARITA-->.*?<!--/ANA:HARITA-->\n|<!--OLCUM-->.*?<!--/OLCUM-->\n", "", _iz_girdisi, flags=re.S)       # analitik betiği/notu anlamlı içerik değildir       # izin kendisi ve günlük değerler girdiye katılmaz
     yeni_iz = hashlib.sha256(_iz_girdisi.encode("utf-8")).hexdigest()[:16]
     h = _bolge(h, "<!--ANA:SURUM-->", "<!--/ANA:SURUM-->", yeni_iz)
@@ -372,6 +373,7 @@ def ana_sayfa_guncelle():
 # metin/şablon değişikliği ya da başka bir gerçek içerik farkı varsa üretim günü (GERCEK_BUGUN) yazılır.
 ESKI_LASTMOD = dict(re.findall(r"<loc>([^<]+)</loc>\s*<lastmod>([^<]+)</lastmod>", open("sitemap.xml", encoding="utf-8").read())) if os.path.exists("sitemap.xml") else {}
 def anlamli(h):
+    h = re.sub(r'<span data-live="etiket">[^<]*</span>', "tahmindir", h)         # "tahmindir" / "son gözlem" etiketi günlük değerdir (referans gün son gözlem günü mü?): eski sabit biçimiyle sayılır, lastmod'u oynatmaz
     h = re.sub(r"<!--KATKI-->.*?<!--/KATKI-->\n", "", h, flags=re.S)            # geri bildirim bağlantısı lastmod'u oynatmaz
     h = re.sub(r"<!--ISTATISTIK-->.*?<!--/ISTATISTIK-->\n", "", h, flags=re.S)   # istatistik sayfası bağlantısı lastmod'u oynatmaz
     h = re.sub(r"<!--OLCUM-->.*?<!--/OLCUM-->\n", "", h, flags=re.S)             # analitik betiği ve bilgilendirme notu lastmod'u oynatmaz
@@ -410,7 +412,7 @@ for s in iller:
     est_n = last[1] + fc.advance(o, _c, last[0], _h, rate)
     el, en = inv(est_n); ll, ln = inv(last[1])
     if s["kod"] in ANA_SAYFA_KARTLARI:        # ana sayfa kartı: aynı hesap (aynı el/ll/ln), aynı referans gün
-        KARTLAR[s["kod"]] = {"il": il, "ad": ad, "kod": kod, "slug": sl, "plaka": f"{kod} {el} {en:03d}", "tarih": tr_date(today), "g_plaka": f"{kod} {ll} {ln:03d}", "g_tarih": tr_date(last_d)}
+        KARTLAR[s["kod"]] = {"il": il, "ad": ad, "kod": kod, "slug": sl, "plaka": f"{kod} {el} {en:03d}", "tarih": tr_date(today), "g_plaka": f"{kod} {ll} {ln:03d}", "g_tarih": tr_date(last_d), "gozlem": today == last_d}
     ai_ozet = s["kod"] in AI_OZET_ILLER
     canli_js = CANLI_JS.replace("__GOZLEM__", last_d.isoformat()).replace("__ESIK__", str(BAYAT_ESIK_GUN)).replace("__BAYAT_METNI__", json.dumps(bayat_mesaji(last_d), ensure_ascii=False))
     trans = [t for t in gec if t["il"] == il]
@@ -499,7 +501,7 @@ for s in iller:
 <section aria-label="Özet" data-baslangic="{today.isoformat()}">
 <h2 class="e">{html.escape(ad)} Güncel Plaka Serisi (Tahmini)</h2>
 <p class="buyuk mono" data-live="plaka">{kod} {el} {en:03d}</p>
-<p class="alt"><span data-live="tarih">{tr_date(today)}</span> itibarıyla · tahmindir</p>
+<p class="alt"><span data-live="tarih">{tr_date(today)}</span> itibarıyla · <span data-live="etiket">{"son gözlem" if today == last_d else "tahmindir"}</span></p>
 <dl class="metrik">
 <div><dt>Son kayıtlı gözlem</dt><dd class="v mono nw">{kod} {ll} {ln:03d}</dd><dd class="k">{tr_date(last_d)}</dd></div>
 <div><dt>Harf grubu</dt><dd class="v mono">{ll[0]}</dd><dd class="k">gözlenen · serinin ilk harfi</dd></div>

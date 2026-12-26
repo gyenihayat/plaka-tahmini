@@ -32,7 +32,7 @@ BAYAT_RE = r'<div class="uyari" id="bayat" role="status"( hidden)?>([^<]*)</div>
 def git_eski(f):
     return subprocess.run(["git", "show", "9b65ce4:" + f], cwd=u.ROOT, capture_output=True, text=True, check=True).stdout
 AI_OZET = {34, 6, 35, 16, 7}     # AI arama pilotu (İstanbul, Ankara, İzmir, Bursa, Antalya): "not" satırının yerine tarihli kısa cevap (≤25 kelime) + veri/kaynak satırı (16 kelime)
-ILK_EKRAN_KELIME = 75; ILK_EKRAN_KELIME_AI = 101       # pilot bütçesi: 75 − not satırı (8) + kısa cevap (≤25) + veri satırı (~16) ≈ 100; paragraf başına 25 kelime sınırı herkes için aynı.
+ILK_EKRAN_KELIME = 75; ILK_EKRAN_KELIME_AI = 102       # pilot bütçesi: 75 − not satırı (8) + kısa cevap (≤25) + veri satırı (~16) ≈ 100; paragraf başına 25 kelime sınırı herkes için aynı. 101 → 102 (Aralık 2026): etiket "tahmindir" yerine iki kelimelik "son gözlem" olabilir.
                                                        # 101: ilerleme kutusunun uzun hâli ("Son 28 günde ilerleme … önceki döneme göre %N daha az", kısa hâlden 4 kelime fazla) ile pilot sayfa tam 101 kelimedir (68 − 8 + 25 + 16)
 
 class SeoEtiketleri(unittest.TestCase):
@@ -66,7 +66,7 @@ class IlkEkran(unittest.TestCase):
             est = tahmin_plaka(s["kod"], n + fc.advance(o, c, g, (start - ld).days, rate)); kod = f"{s['kod']:02d}"
             self.assertEqual(re.search(r'class="buyuk mono" data-live="plaka">([^<]*)<', h)[1], est, s["il"])                   # tam tahmini plaka: il kodu + 3 harf + 3 haneli sıra
             self.assertIn(f'<h2 class="e">{TAM.get(s["il"], s["il"])} Güncel Plaka Serisi (Tahmini)</h2>', h)
-            self.assertIn(f"<span data-live=\"tarih\">{tr(start)}</span> itibarıyla · tahmindir", h)
+            self.assertIn(f'<span data-live="tarih">{tr(start)}</span> itibarıyla · <span data-live="etiket">{"son gözlem" if start == ld else "tahmindir"}</span></p>', h)      # referans gün son gözlem günüyse değer gözlemin kendisidir
             self.assertRegex(h, rf'<dt>Son kayıtlı gözlem</dt><dd class="v mono nw">{kod} {sr} {no:03d}</dd><dd class="k">{tr(ld)}</dd>')
             self.assertRegex(h, rf'<dt>Harf grubu</dt><dd class="v mono">{sr[0]}</dd><dd class="k">gözlenen · serinin ilk harfi</dd>')
             self.assertEqual(est.split()[1][0] == sr[0], bool(re.search(r'id="tahmin-grup"[^>]*\bhidden\b', h)), s["il"])    # tahmini grup farklıysa ayrıca gösterilir

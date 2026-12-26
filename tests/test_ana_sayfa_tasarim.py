@@ -53,7 +53,7 @@ class Kartlar(unittest.TestCase):
             s = iller[il]; h = sayfa(il); bas = dt.date.fromisoformat(re.search(r'data-baslangic="([^"]+)"', h)[1]); o = [tuple(x) for x in s["obs"]]; g, n = o[-1]; ld = E0 + dt.timedelta(days=g)
             py = tahmin_plaka(kod, n + fc.advance(o, fc.clean(o), g, (bas - ld).days, fc.slope(o, g))); sr, no = inv(n)
             self.assertEqual(re.search(r'data-kart="plaka">([^<]*)<', ic)[1], py); self.assertEqual(re.search(r'data-kart="plaka">([^<]*)<', ic)[1], re.search(r'data-live="plaka">([^<]*)<', h)[1])     # tam plaka: il sayfasıyla birebir aynı
-            self.assertEqual(re.search(r'data-kart="tarih">([^<]*)<', ic)[1], tr(bas)); self.assertIn("itibarıyla", ic); self.assertIn("Tahmindir", ic)
+            self.assertEqual(re.search(r'data-kart="tarih">([^<]*)<', ic)[1], tr(bas)); self.assertIn("itibarıyla", ic); self.assertIn(f'<span class="etiket" data-kart="etiket">{"Son gözlem" if bas == ld else "Tahmindir"}</span>', ic)
             self.assertIn(f"Son gözlem: {kod:02d} {sr} {no:03d} · {tr(ld)}", metin(ic)); self.assertIn(f"{il} · {kod:02d}", metin(ic))                                                   # gözlem tahminden ayrı
             self.assertTrue(os.path.isfile(os.path.join(u.ROOT, href.lstrip("/") + ".html")))
         self.assertIn('<span id="last-global">25.12.2026</span>', ANA)
@@ -206,7 +206,7 @@ class TarayiciYerlesim(unittest.TestCase):
             if r["w"] <= 390:
                 self.assertLess(r["kartUst"][2], 700, f"{r['w']}px: üçüncü kart ilk ekranda başlamalı"); self.assertLess(r["ctaUst"], 922, f"{r['w']}px: ana eylem kartların hemen altında")      # 900 → 922: başlığın altına inen istatistik duyuru bağlantısı dar ekranda içeriği 22 px aşağı kaydırır (320 px'te 895 → 917)
             else: self.assertLess(r["ctaAlt"], 700, f"{r['w']}px: kartlar ve ana eylem ilk ekranda"); self.assertEqual(len(set(r["kartUst"])), 1 if r["w"] >= 768 else 3)
-            for m in r["kartMetin"]: self.assertIn("Tahmindir", m); self.assertIn("itibarıyla", m); self.assertIn("Son gözlem", m)
+            for m in r["kartMetin"]: self.assertTrue("Tahmindir" in m or m.count("Son gözlem") == 2, m); self.assertIn("itibarıyla", m); self.assertIn("Son gözlem:", m)      # etiket günün tarihine bağlıdır (tests/test_son_gozlem_etiketi.py)
 
     def test_hesaplayici_islevleri_calisir(self):
         r = next(x for x in self.sonuc if x["w"] == 375)

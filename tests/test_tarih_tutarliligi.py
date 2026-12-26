@@ -132,7 +132,7 @@ class UretimTarihi(unittest.TestCase):
                                ("2027-01-01", "2026-12-31"), ("2027-03-09", "2027-03-08"), ("2027-05-16", "2027-05-14")):
                 r = u.uret(d, "--bugun", bugun, "--iller", "konya"); self.assertEqual(r.returncode, 0, r.stderr)
                 yol = os.path.join(d, "il", "konya.html"); h = u.oku(yol); self.assertEqual(u.sayfa_bilgisi(yol), ref, bugun)
-                y, m, g = map(int, ref.split("-")); self.assertIn(f'<span data-live="tarih">{tr(D(y, m, g))}</span> itibarıyla · tahmindir', h)
+                y, m, g = map(int, ref.split("-")); self.assertIn(f'<span data-live="tarih">{tr(D(y, m, g))}</span> itibarıyla · <span data-live="etiket">tahmindir</span></p>', h)
                 self.assertIn('<dt>Son kayıtlı gözlem</dt><dd class="v mono nw">42 BJP 023</dd><dd class="k">25 Aralık 2026</dd>', h)     # gözlem tarihi kuraldan bağımsız
             # aynı referans günündeki statik seri hafta sonu üretimiyle Cuma üretiminde aynıdır
             seri = {}
